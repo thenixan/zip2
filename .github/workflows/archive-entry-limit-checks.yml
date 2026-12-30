@@ -1,0 +1,44 @@
+name: Archive entry limit checks
+
+on:
+  push:
+    branches:
+      - ci/archive-entry-limit-checks
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -Dwarnings
+  MACOSX_DEPLOYMENT_TARGET: "14.5"
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Rust ${{ matrix.rust }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        rust: ["1.89.0", stable, nightly]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        run: |
+          rustup toolchain install ${{ matrix.rust }} --profile minimal
+          rustup override set ${{ matrix.rust }}
+          rustc --version
+      - name: Test default features
+        run: cargo test --workspace --lib --bins --tests --examples
+      - name: Test without default features
+        run: cargo test --workspace --lib --bins --tests --examples --no-default-features
+      - name: Test all features
+        run: cargo test --workspace --lib --bins --tests --examples --all-features
+      - name: Test Zopfli without default features
+        run: cargo test --workspace --lib --bins --tests --examples --no-default-features --features deflate-zopfli
+      - name: Test zlib-rs without default features
+        run: cargo test --workspace --lib --bins --tests --examples --no-default-features --features deflate-flate2-zlib-rs
